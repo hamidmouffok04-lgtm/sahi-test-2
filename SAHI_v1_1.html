@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1424">
+<title>SAHI | حارس السائق</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1424;--panel:#142238;--panel2:#1b2d46;--text:#f4f7fb;--muted:#a8b7ca;--accent:#f5b942;--green:#38c98a;--red:#ff5d63;--line:#2a3d57}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top,#182b45 0,var(--bg) 55%);color:var(--text);font-family:system-ui,-apple-system,sans-serif;padding:20px;min-height:100vh}
+main{max-width:850px;margin:auto}
+header{text-align:center;margin:8px 0 22px}
+.logo{display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:17px;background:#203650;color:var(--accent);font-size:27px;margin-bottom:8px}
+h1{font-size:27px;margin:0}
+.sub{color:var(--muted);margin:6px 0 0;font-size:14px}
+.layout{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+.panel{background:rgba(20,34,56,.94);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 12px 30px #0002}
+.video-wrap{background:#05090f;border-radius:14px;overflow:hidden;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center}
+video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.placeholder{color:var(--muted);font-size:14px;padding:18px}
+.status{margin-top:13px;padding:14px;border-radius:13px;background:var(--panel2);text-align:center}
+.status strong{display:block;font-size:21px}
+.status small{display:block;color:var(--muted);margin-top:5px}
+body.alarm .status{background:#63272f;border:1px solid #a83d48}
+.status-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#8796a9;margin-left:7px}
+body.running .status-dot{background:var(--green)}
+body.alarm .status-dot{background:var(--red)}
+.controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+button{border:0;border-radius:11px;padding:12px 17px;font:600 15px system-ui;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:var(--accent);color:#182338;flex:1}
+.secondary{background:#263b56;color:var(--text)}
+.danger{background:#5a2932;color:#fff}
+.section-title{font-size:15px;margin:0 0 14px}
+.setting{margin:15px 0}
+.setting-head{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:13px;margin-bottom:8px}
+.setting output{color:var(--text);font-weight:700}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.metric{background:var(--panel2);padding:11px;border-radius:12px}
+.metric span{display:block;color:var(--muted);font-size:12px}
+.metric b{display:block;font-size:19px;margin-top:4px}
+.note{margin-top:16px;padding:13px;border:1px solid #715b2d;background:#332b1c;border-radius:12px;color:#f5dfb2;font-size:13px;line-height:1.7}
+.footer{text-align:center;color:var(--muted);font-size:12px;margin:16px 0}
+@media(max-width:680px){body{padding:13px}.layout{grid-template-columns:1fr}.panel{padding:13px}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="logo">◉</div>
+  <h1>SAHI | حارس السائق</h1>
+  <p class="sub">نظام تجريبي لمراقبة مؤشرات انتباه السائق</p>
+</header>
+
+<div class="layout">
+  <section class="panel">
+    <h2 class="section-title">مراقبة الوجه</h2>
+    <div class="video-wrap">
+      <video id="v" playsinline muted></video>
+      <div class="placeholder" id="placeholder">ستظهر صورة الكاميرا هنا بعد التشغيل</div>
+    </div>
+    <div class="status" aria-live="polite">
+      <strong><span class="status-dot"></span><span id="status">جاهز للتشغيل</span></strong>
+      <small id="detail">لم يتم تشغيل الكاميرا بعد</small>
+    </div>
+    <div class="controls">
+      <button class="primary" id="start">بدء المراقبة</button>
+      <button class="danger" id="stop" disabled>إيقاف</button>
+      <button class="secondary" id="test" disabled>تجربة الإنذار</button>
+    </div>
+    <div class="metrics">
+      <div class="metric"><span>العين اليسرى</span><b id="left">—</b></div>
+      <div class="metric"><span>العين اليمنى</span><b id="right">—</b></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="section-title">إعدادات التجربة</h2>
+    <div class="setting">
+      <div class="setting-head"><label for="th">حساسية إغلاق العين</label><output id="tv">0.50</output></div>
+      <input id="th" type="range" min="0.3" max="0.8" step="0.05" value="0.5">
+    </div>
+    <div class="setting">
+      <div class="setting-head"><label for="du">مدة الإغلاق قبل التنبيه</label><output id="dv">1.2 ثانية</output></div>
+      <input id="du" type="range" min="0.6" max="3" step="0.2" value="1.2">
+    </div>
+    <div class="note">
+      <b>تنبيه سلامة:</b> هذا نموذج جامعي تجريبي وليس جهازاً معتمداً لمنع الحوادث. اختبره والسيارة متوقفة فقط. عند الشعور بالنعاس، توقف في مكان آمن وخذ قسطاً من الراحة؛ لا تعتمد على التطبيق.
+    </div>
+  </section>
+</div>
+<p class="footer">SAHI — نسخة تطوير أولية 1.1 | تتم معالجة صورة الكاميرا محلياً داخل المتصفح في هذا النموذج.</p>
+</main>
+
+<script type="module">
+import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+const $ = id => document.getElementById(id);
+const video = $("v");
+let model = null, audio = null, cameraStream = null, wakeLock = null;
+let closedAt = 0, lostAt = 0, lastBeep = 0, lastFrame = -1;
+let rafId = null, running = false;
+
+$("th").addEventListener("input", e => $("tv").textContent = (+e.target.value).toFixed(2));
+$("du").addEventListener("input", e => $("dv").textContent = (+e.target.value).toFixed(1) + " ثانية");
+$("test").addEventListener("click", () => beep());
+
+function setStatus(message, detail = "") {
+  $("status").textContent = message;
+  $("detail").textContent = detail;
+}
+
+function beep() {
+  if (!audio || audio.state === "closed") return;
+  if (audio.state === "suspended") audio.resume();
+  const oscillator = audio.createOscillator();
+  const gain = audio.createGain();
+  oscillator.type = "sawtooth";
+  oscillator.frequency.value = 1150;
+  gain.gain.setValueAtTime(0.0001, audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.22, audio.currentTime + 0.025);
+  gain.gain.setValueAtTime(0.22, audio.currentTime + 0.18);
+  gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.42);
+  oscillator.connect(gain).connect(audio.destination);
+  oscillator.start();
+  oscillator.stop(audio.currentTime + 0.43);
+  if (navigator.vibrate) navigator.vibrate(250);
+}
+
+async function requestWakeLock() {
+  try {
+    if ("wakeLock" in navigator && !document.hidden) {
+      wakeLock = await navigator.wakeLock.request("screen");
+    }
+  } catch (error) {
+    console.info("Wake Lock unavailable:", error.message);
+  }
+}
+
+document.addEventListener("visibilitychange", async () => {
+  if (!document.hidden && running) {
+    await requestWakeLock();
+    if (audio?.state === "suspended") await audio.resume();
+  }
+});
+
+async function startMonitoring() {
+  if (running) return;
+  $("start").disabled = true;
+  setStatus("جاري تجهيز النظام...", "يرجى السماح باستخدام الكاميرا");
+  try {
+    audio = new AudioContext();
+    await audio.resume();
+
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false
+    });
+    video.srcObject = cameraStream;
+    await video.play();
+    $("placeholder").hidden = true;
+
+    const files = await FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+    );
+    model = await FaceLandmarker.createFromOptions(files, {
+      baseOptions: {
+        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+      },
+      runningMode: "VIDEO",
+      numFaces: 1,
+      outputFaceBlendshapes: true
+    });
+
+    running = true;
+    document.body.classList.add("running");
+    $("stop").disabled = false;
+    $("test").disabled = false;
+    setStatus("المراقبة تعمل", "وجّه وجهك نحو الكاميرا — الاختبار والسيارة متوقفة");
+    await requestWakeLock();
+    loop();
+  } catch (error) {
+    console.error(error);
+    setStatus("تعذر تشغيل النظام", explainError(error));
+    await stopMonitoring(false);
+    $("start").disabled = false;
+  }
+}
+
+function explainError(error) {
+  if (error.name === "NotAllowedError") return "لم يتم السماح باستخدام الكاميرا. تحقق من أذونات الموقع.";
+  if (error.name === "NotFoundError") return "لم يتم العثور على كاميرا متاحة.";
+  if (error.name === "NotReadableError") return "الكاميرا مستخدمة من تطبيق آخر.";
+  return error.message || "حدث خطأ غير معروف.";
+}
+
+function loop() {
+  if (!running) return;
+  const now = performance.now();
+  if (video.readyState >= 2 && video.currentTime !== lastFrame) {
+    lastFrame = video.currentTime;
+    try {
+      const result = model.detectForVideo(video, now);
+      check(result, now);
+    } catch (error) {
+      console.error("Detection error:", error);
+      setStatus("خطأ في تحليل الصورة", "أوقف المراقبة ثم أعد تشغيلها");
+    }
+  }
+  rafId = requestAnimationFrame(loop);
+}
+
+function check(result, now) {
+  let alarm = false;
+  let message = "";
+  const categories = result.faceBlendshapes?.[0]?.categories;
+  const getScore = name => categories?.find(item => item.categoryName === name)?.score;
+
+  if (!categories) {
+    closedAt = 0;
+    if (!lostAt) lostAt = now;
+    message = "لم يتم رصد الوجه";
+    alarm = now - lostAt > 3000;
+    $("left").textContent = "—";
+    $("right").textContent = "—";
+  } else {
+    lostAt = 0;
+    const left = getScore("eyeBlinkLeft");
+    const right = getScore("eyeBlinkRight");
+
+    if (typeof left !== "number" || typeof right !== "number") {
+      setStatus("تعذر قراءة مؤشرات العين", "تحقق من الإضاءة ووضعية الوجه");
+      return;
+    }
+
+    $("left").textContent = left.toFixed(2);
+    $("right").textContent = right.toFixed(2);
+
+    const threshold = Number($("th").value);
+    if (left > threshold && right > threshold) {
+      if (!closedAt) closedAt = now;
+      alarm = now - closedAt > Number($("du").value) * 1000;
+      message = "تم رصد إغلاق العينين";
+    } else {
+      closedAt = 0;
+      message = "العينان مفتوحتان";
+    }
+  }
+
+  if (alarm) {
+    message = "تنبيه: توقف في مكان آمن وخذ قسطاً من الراحة";
+    if (now - lastBeep > 1200) {
+      beep();
+      lastBeep = now;
+    }
+  }
+  document.body.classList.toggle("alarm", alarm);
+  setStatus(message, alarm ? "تم تفعيل التنبيه الصوتي والاهتزاز" : "المراقبة مستمرة — هذا مؤشر تجريبي وليس تشخيصاً");
+}
+
+async function stopMonitoring(showMessage = true) {
+  running = false;
+  if (rafId !== null) cancelAnimationFrame(rafId);
+  rafId = null;
+
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+  }
+  video.srcObject = null;
+  $("placeholder").hidden = false;
+
+  if (model) {
+    try { model.close(); } catch (error) { console.info(error); }
+    model = null;
+  }
+  if (wakeLock) {
+    try { await wakeLock.release(); } catch (error) {}
+    wakeLock = null;
+  }
+  if (audio && audio.state !== "closed") {
+    try { await audio.close(); } catch (error) {}
+  }
+  audio = null;
+  closedAt = 0;
+  lostAt = 0;
+  lastFrame = -1;
+  document.body.classList.remove("running", "alarm");
+  $("start").disabled = false;
+  $("stop").disabled = true;
+  $("test").disabled = true;
+  $("left").textContent = "—";
+  $("right").textContent = "—";
+  if (showMessage) setStatus("تم إيقاف المراقبة", "الكاميرا والميكروفون غير مستخدمين");
+}
+
+$("start").addEventListener("click", startMonitoring);
+$("stop").addEventListener("click", () => stopMonitoring(true));
+window.addEventListener("pagehide", () => {
+  running = false;
+  if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
+});
+</script>
+</body>
+</html>
